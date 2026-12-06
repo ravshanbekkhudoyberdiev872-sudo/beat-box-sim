@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BeatBox</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Orbitron:wght@600;800&display=swap">
+<style>
+  :root {
+    color-scheme: dark;
+    --studio-black: #0D0E11;
+    --graphite: #1A1C22;
+    --steel: #2C2F38;
+    --chalk: #E8E6E1;
+    --smoke: #8A8D96;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  *, *::before, *::after { box-sizing: inherit; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: var(--studio-black);
+    color: var(--chalk);
+    font-family: "Inter", system-ui, sans-serif;
+  }
+
+  /* The machine body */
+  .machine {
+    width: 100%;
+    max-width: 760px;
+    padding: 28px;
+    background: linear-gradient(180deg, #1e2128, var(--graphite));
+    border: 2px solid var(--steel);
+    border-radius: 24px;
+    box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  h1 {
+    margin: 0 0 4px;
+    font-family: "Orbitron", sans-serif;
+    font-weight: 800;
+    font-size: 1.8rem;
+    letter-spacing: 0.12em;
+  }
+  .hint {
+    margin: 0 0 24px;
+    color: var(--smoke);
+    font-size: 0.9rem;
+  }
+
+  /* The four pads */
+  .pads {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+  .pad {
+    --c: #fff;
+    aspect-ratio: 1;
+    display: flex;
+    align-items: flex-end;
+    padding: 16px;
+    border-radius: 18px;
+    border: 2px solid color-mix(in srgb, var(--c) 45%, var(--steel));
+    background: linear-gradient(180deg, #14161b, #1b1e25);
+    box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.7);
+    color: var(--c);
+    font-family: "Orbitron", sans-serif;
+    font-weight: 600;
+    font-size: 1rem;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    transition: background 0.08s, box-shadow 0.08s, color 0.08s, transform 0.08s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .pad:focus-visible { outline: 3px solid var(--chalk); outline-offset: 3px; }
+  .pad.hit {
+    background: var(--c);
+    color: var(--studio-black);
+    box-shadow: 0 0 28px var(--c), 0 0 70px color-mix(in srgb, var(--c) 60%, transparent);
+    transform: scale(0.97);
+  }
+
+  .kick  { --c: #FF5A1F; }
+  .snare { --c: #FFC933; }
+  .hihat { --c: #2EE6D6; }
+  .clap  { --c: #FF3D8B; }
+  @media (max-width: 560px) { .pads { grid-template-columns: 1fr 1fr; } }
+
+  /* Step sequencer */
+  .seq { margin-top: 24px; padding-top: 20px; border-top: 2px solid var(--steel); overflow-x: auto; }
+  .row {
+    display: grid;
+    grid-template-columns: 64px repeat(16, 1fr);
+    gap: 6px;
+    min-width: 600px;
+    margin-bottom: 8px;
+    align-items: center;
+  }
+  .row-label { color: var(--c); font-family: "Orbitron", sans-serif; font-weight: 600; font-size: 0.7rem; letter-spacing: 0.08em; }
+  .step:nth-child(4n+2):not(:nth-child(2)) { margin-left: 8px; }
+  .step {
+    --c: #fff;
+    aspect-ratio: 1;
+    padding: 0;
+    border-radius: 6px;
+    border: 1px solid color-mix(in srgb, var(--c) 35%, var(--steel));
+    background: #14161b;
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.7);
+    cursor: pointer;
+  }
+  .step:focus-visible { outline: 3px solid var(--chalk); outline-offset: 2px; }
+  .row.kick .step { --c: #FF5A1F; }
+  .row.snare .step { --c: #FFC933; }
+  .row.hihat .step { --c: #2EE6D6; }
+  .row.clap .step { --c: #FF3D8B; }
+  .step.on { background: var(--c); box-shadow: 0 0 12px var(--c); }
+  .step.now { border-color: #fff; box-shadow: 0 0 0 2px #fff, 0 0 14px #fff; }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 16px; }
+  .btn {
+    padding: 10px 18px;
+    border-radius: 10px;
+    border: 2px solid var(--steel);
+    background: #14161b;
+    color: var(--chalk);
+    font-family: "Orbitron", sans-serif;
+    font-weight: 600;
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+  }
+  .btn:focus-visible { outline: 3px solid var(--chalk); outline-offset: 2px; }
+  .btn.active { border-color: var(--chalk); background: #262a33; }
+  .tempo-box { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+  .tempo { color: var(--smoke); font-size: 0.85rem; min-width: 64px; text-align: right; }
+  input[type="range"] { width: 160px; accent-color: #FF5A1F; }
+  .slot { display: flex; gap: 6px; }
+  .btn:disabled { opacity: 0.4; cursor: default; }
+  .note { color: var(--smoke); font-size: 0.85rem; }
+
+  /* Touch, key hints and phone layout */
+  button { touch-action: manipulation; }
+  .pad { position: relative; }
+  .pad::after { content: attr(data-key); position: absolute; top: 12px; right: 14px; color: var(--smoke); font-family: "Inter", sans-serif; font-size: 0.8rem; }
+  .pad.hit::after { color: var(--studio-black); }
+  @media (hover: none) { .pad::after { display: none; } }
+  @media (max-width: 600px) {
+    body { padding: 12px; }
+    .machine { padding: 16px; }
+    .row { grid-template-columns: repeat(8, 1fr); min-width: 0; gap: 5px; margin-bottom: 14px; }
+    .row-label { grid-column: 1 / -1; }
+    .row .step:nth-child(4n+2):not(:nth-child(2)) { margin-left: 0; }
+    .step { aspect-ratio: auto; height: 40px; }
+    .row .step:nth-child(4n+2) { border-color: color-mix(in srgb, var(--c) 75%, var(--steel)); }
+    .row .step.now { border-color: #fff; }
+    .tempo-box { width: 100%; margin-left: 0; }
+    .tempo { text-align: left; }
+    input[type="range"] { flex: 1; width: auto; }
+    .btn { min-height: 44px; }
+  }
+</style>
+</head>
+<body>
+  <main class="machine">
+    <h1>BeatBox</h1>
+    <p class="hint">Tap a pad, or press 1 to 4, to play its sound.</p>
+
+    <div class="pads">
+      <button class="pad kick"  data-sound="kick" data-key="1">Kick</button>
+      <button class="pad snare" data-sound="snare" data-key="2">Snare</button>
+      <button class="pad hihat" data-sound="hihat" data-key="3">Hi-hat</button>
+      <button class="pad clap"  data-sound="clap" data-key="4">Clap</button>
+    </div>
+
+    <section class="seq">
+      <div id="grid"></div>
+      <div class="controls">
+        <button class="btn" id="play">Play</button>
+        <button class="btn" id="stop">Stop</button>
+        <button class="btn" id="clear">Clear</button>
+        <label class="tempo-box">
+          <span class="tempo" id="tempo"></span>
+          <input type="range" id="bpm" min="60" max="180" value="120" aria-label="Tempo in BPM">
+        </label>
+      </div>
+      <div class="controls" id="patterns"></div>
+      <div class="controls" id="slots"></div>
+    </section>
+  </main>
+
+<script type="application/json" id="saved-beats">[null,null,null]</script>
+<script>
+  // Audio only starts after the first click (browsers require this)
+  let ctx = null;
+  let noiseBuffer = null;
+
+  function getAudio() {
+    if (!ctx) {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      // One second of random noise, reused for snare, hi-hat and clap
+      noiseBuffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+      const data = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    }
+    if (ctx.state !== "running") ctx.resume();
+    return ctx;
+  }
+
+  // A pitched tone that slides from one frequency to another and fades out
+  function tone(t, type, startFreq, endFreq, volume, duration) {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(startFreq, t);
+    osc.frequency.exponentialRampToValueAtTime(endFreq, t + 0.12);
+    gain.gain.setValueAtTime(volume, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + duration);
+  }
+
+  // A burst of filtered noise that fades out
+  function noise(t, filterType, freq, q, volume, duration) {
+    const src = ctx.createBufferSource();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    src.buffer = noiseBuffer;
+    filter.type = filterType;
+    filter.frequency.value = freq;
+    filter.Q.value = q;
+    gain.gain.setValueAtTime(volume, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+    src.connect(filter).connect(gain).connect(ctx.destination);
+    src.start(t);
+    src.stop(t + duration);
+  }
+
+  const sounds = {
+    kick(t)  { tone(t, "sine", 150, 45, 1, 0.45); },
+    snare(t) { noise(t, "highpass", 1800, 0.7, 0.8, 0.2); tone(t, "triangle", 220, 120, 0.5, 0.12); },
+    hihat(t) { noise(t, "highpass", 7000, 0.7, 0.5, 0.06); },
+    clap(t)  {
+      // Three quick bursts, then a short tail
+      [0, 0.012, 0.024].forEach(d => noise(t + d, "bandpass", 1200, 1.2, 0.7, 0.02));
+      noise(t + 0.036, "bandpass", 1200, 1.2, 0.8, 0.18);
+    }
+  };
+
+  document.querySelectorAll(".pad").forEach(pad => {
+    pad.addEventListener("click", () => {
+      const audio = getAudio();
+      sounds[pad.dataset.sound](audio.currentTime);
+
+      // Light the pad up for a moment
+      pad.classList.add("hit");
+      setTimeout(() => pad.classList.remove("hit"), 120);
+    });
+  });
+
+  // ---------- 16-step sequencer ----------
+  const names = ["kick", "snare", "hihat", "clap"];
+  const labels = { kick: "Kick", snare: "Snare", hihat: "Hi-hat", clap: "Clap" };
+
+  // x = pad on, . = pad off (16 characters per instrument)
+  const rhythms = [
+    { name: "Four on the Floor", bpm: 124,
+      kick: "x...x...x...x...", snare: "....x.......x...", hihat: "..x...x...x...x.", clap: "....x.......x..." },
+    { name: "Boom Bap", bpm: 90,
+      kick: "x.....x..x......", snare: "....x.......x...", hihat: "x.x.x.x.x.x.x.x.", clap: "...............x" },
+    { name: "Night Drive", bpm: 108,
+      kick: "x..x..x.x..x..x.", snare: "....x.......x..x", hihat: "xxxxxxxxxxxxxxxx", clap: "....x.......x..." }
+  ];
+
+  const pattern = {};
+  const cells = {};
+  const grid = document.getElementById("grid");
+
+  names.forEach(name => {
+    pattern[name] = Array(16).fill(false);
+    cells[name] = [];
+    const row = document.createElement("div");
+    row.className = "row " + name;
+    const label = document.createElement("span");
+    label.className = "row-label";
+    label.textContent = labels[name];
+    row.append(label);
+    for (let i = 0; i < 16; i++) {
+      const cell = document.createElement("button");
+      cell.className = "step";
+      cell.setAttribute("aria-label", labels[name] + " step " + (i + 1));
+      cell.addEventListener("click", () => {
+        pattern[name][i] = !pattern[name][i];
+        cell.classList.toggle("on", pattern[name][i]);
+        patternButtons.forEach(b => b.classList.remove("active"));
+      });
+      cells[name].push(cell);
+      row.append(cell);
+    }
+    grid.append(row);
+  });
+
+  let bpm = 120;
+  const bpmSlider = document.getElementById("bpm");
+
+  // Sets the tempo (60 to 180) and updates the label and slider
+  function setTempo(value) {
+    bpm = Math.min(180, Math.max(60, Number(value) || 120));
+    bpmSlider.value = bpm;
+    document.getElementById("tempo").textContent = bpm + " BPM";
+  }
+  bpmSlider.addEventListener("input", () => setTempo(bpmSlider.value));
+  const patternButtons = [];
+  const patternBox = document.getElementById("patterns");
+
+  function loadRhythm(index) {
+    const r = rhythms[index];
+    names.forEach(name => {
+      for (let i = 0; i < 16; i++) {
+        pattern[name][i] = r[name][i] === "x";
+        cells[name][i].classList.toggle("on", pattern[name][i]);
+      }
+    });
+    setTempo(r.bpm);
+    patternButtons.forEach((b, j) => b.classList.toggle("active", j === index));
+  }
+
+  rhythms.forEach((r, index) => {
+    const b = document.createElement("button");
+    b.className = "btn";
+    b.textContent = r.name;
+    b.addEventListener("click", () => loadRhythm(index));
+    patternButtons.push(b);
+    patternBox.append(b);
+  });
+
+  // Timing: a short timer looks ahead and schedules sounds on the audio clock
+  let playing = false;
+  let currentStep = 0;
+  let nextTime = 0;
+  let timer = null;
+  let litStep = -1;
+
+  function showStep(i) {
+    if (!playing) return;
+    clearHighlight();
+    names.forEach(name => cells[name][i].classList.add("now"));
+    litStep = i;
+  }
+
+  function clearHighlight() {
+    if (litStep < 0) return;
+    names.forEach(name => cells[name][litStep].classList.remove("now"));
+    litStep = -1;
+  }
+
+  let runId = 0;
+
+  function scheduleAhead() {
+    // If the timer was paused (hidden tab, slow phone), skip ahead instead of playing a burst of old steps
+    if (nextTime < ctx.currentTime - 0.05) nextTime = ctx.currentTime + 0.05;
+    const run = runId;
+    while (nextTime < ctx.currentTime + 0.1) {
+      const step = currentStep;
+      names.forEach(name => { if (pattern[name][step]) sounds[name](nextTime); });
+      setTimeout(() => { if (run === runId) showStep(step); }, Math.max(0, (nextTime - ctx.currentTime) * 1000));
+      nextTime += 60 / bpm / 4; // one 16th note
+      currentStep = (currentStep + 1) % 16;
+    }
+  }
+
+  const playBtn = document.getElementById("play");
+
+  playBtn.addEventListener("click", () => {
+    if (playing) return;
+    getAudio();
+    playing = true;
+    runId++; // ignores highlight timers left over from an earlier run
+    currentStep = 0;
+    nextTime = ctx.currentTime + 0.05;
+    scheduleAhead();
+    timer = setInterval(scheduleAhead, 25);
+    playBtn.classList.add("active");
+  });
+
+  document.getElementById("stop").addEventListener("click", () => {
+    playing = false;
+    clearInterval(timer);
+    clearHighlight();
+    playBtn.classList.remove("active");
+  });
+
+  // Clear: switch every pad off (the tempo stays as it is)
+  document.getElementById("clear").addEventListener("click", () => {
+    names.forEach(name => {
+      for (let i = 0; i < 16; i++) {
+        pattern[name][i] = false;
+        cells[name][i].classList.remove("on");
+      }
+    });
+    patternButtons.forEach(b => b.classList.remove("active"));
+  });
+
+  // Save slots: 3 places in localStorage, each keeps the pads and the tempo
+  const slotBox = document.getElementById("slots");
+  const note = document.createElement("span");
+  note.className = "note";
+  const loadButtons = [];
+
+  // Beats that were saved inside this file when it was downloaded
+  let embeddedBeats = [];
+  try {
+    embeddedBeats = JSON.parse(document.getElementById("saved-beats").textContent) || [];
+  } catch (e) {
+    embeddedBeats = [];
+  }
+
+  function readSlot(i) {
+    try {
+      const raw = localStorage.getItem("beatbox-slot-" + i);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {
+      // browser storage is not available: fall back to the beats stored in the file
+    }
+    return embeddedBeats[i] || null;
+  }
+
+  function refreshSlots() {
+    loadButtons.forEach((b, i) => {
+      const filled = !!readSlot(i);
+      b.disabled = !filled;
+      b.textContent = (filled ? "Load " : "Empty ") + (i + 1);
+    });
+  }
+
+  for (let i = 0; i < 3; i++) {
+    const group = document.createElement("div");
+    group.className = "slot";
+
+    const saveBtn = document.createElement("button");
+    saveBtn.className = "btn";
+    saveBtn.textContent = "Save " + (i + 1);
+    saveBtn.addEventListener("click", () => {
+      const data = { bpm: bpm, steps: {} };
+      names.forEach(name => { data.steps[name] = pattern[name].slice(); });
+      try {
+        localStorage.setItem("beatbox-slot-" + i, JSON.stringify(data));
+        note.textContent = "Saved to slot " + (i + 1) + ".";
+      } catch (e) {
+        note.textContent = "Saving is not available in this browser.";
+      }
+      refreshSlots();
+    });
+
+    const loadBtn = document.createElement("button");
+    loadBtn.className = "btn";
+    loadBtn.addEventListener("click", () => {
+      const data = readSlot(i);
+      if (!data) return;
+      names.forEach(name => {
+        for (let j = 0; j < 16; j++) {
+          const on = !!(data.steps && data.steps[name] && data.steps[name][j]);
+          pattern[name][j] = on;
+          cells[name][j].classList.toggle("on", on);
+        }
+      });
+      setTempo(data.bpm);
+      patternButtons.forEach(b => b.classList.remove("active"));
+      note.textContent = "Loaded slot " + (i + 1) + ".";
+    });
+
+    loadButtons.push(loadBtn);
+    group.append(saveBtn, loadBtn);
+    slotBox.append(group);
+  }
+  // Downloads a copy of this page with the 3 saved beats stored inside it
+  function downloadWithBeats() {
+    const slots = [0, 1, 2].map(readSlot);
+    const copy = document.documentElement.cloneNode(true);
+    copy.querySelector("#grid").innerHTML = "";
+    copy.querySelector("#patterns").innerHTML = "";
+    copy.querySelector("#slots").innerHTML = "";
+    copy.querySelector("#tempo").textContent = "";
+    copy.querySelector("#play").classList.remove("active");
+    copy.querySelectorAll(".pad").forEach(p => p.classList.remove("hit"));
+    copy.querySelector("#saved-beats").textContent = JSON.stringify(slots).replace(/</g, "\\u003c");
+
+    const html = "<!DOCTYPE html>\n" + copy.outerHTML;
+    const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "index.html";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    note.textContent = "Downloaded a copy with your saved beats.";
+  }
+
+  const downloadBtn = document.createElement("button");
+  downloadBtn.className = "btn";
+  downloadBtn.textContent = "Download with my beats";
+  downloadBtn.addEventListener("click", downloadWithBeats);
+  slotBox.append(downloadBtn, note);
+  refreshSlots();
+
+  // Keys 1 to 4 press the four pads
+  document.addEventListener("keydown", e => {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!/^[1-4]$/.test(e.key)) return;
+    const pad = document.querySelector('.pad[data-key="' + e.key + '"]');
+    if (pad) pad.click();
+  });
+
+  loadRhythm(0);
+</script>
+</body>
+</html>
